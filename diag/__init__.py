@@ -10,6 +10,21 @@ outsourced display console, and :mod:`diag.assembly` for stream reassembly.
 
 from .console import Console, StepTable, StepTableError
 from .interleave import interleave_as_pipe, interleave_records, to_pipe_bytes
+from .locker import (
+    AfterSalesCase,
+    AfterSalesDecision,
+    AfterSalesDesk,
+    Disposition,
+    LockerEvidencePackage,
+    LockerPassageFact,
+    NegativeVerdict,
+    PassageProposition,
+    ProofState,
+    SealedWindow,
+    TimeWindow,
+    VoucherKind,
+    WindowState,
+)
 from .model import (
     Outcome,
     PublicEvent,
@@ -17,6 +32,16 @@ from .model import (
     Status,
     TypedEvent,
     coerce_outcome,
+)
+from .night import (
+    AccessAction,
+    LockerAccessControl,
+    NightRetransmission,
+    ScopedNightPolicy,
+    Shift,
+    ShiftSignOff,
+    SignedStep,
+    VoucherChasingPolicy,
 )
 from .relay import LegacyAdapter, TrustedRelay, TypedEmitter
 from .wire import (
@@ -52,4 +77,25 @@ __all__ = [
     "interleave_as_pipe",
     "interleave_records",
     "to_pipe_bytes",
+    "AccessAction",
+    "AfterSalesCase",
+    "AfterSalesDecision",
+    "AfterSalesDesk",
+    "Disposition",
+    "LockerAccessControl",
+    "LockerEvidencePackage",
+    "LockerPassageFact",
+    "NegativeVerdict",
+    "NightRetransmission",
+    "PassageProposition",
+    "ProofState",
+    "ScopedNightPolicy",
+    "SealedWindow",
+    "Shift",
+    "ShiftSignOff",
+    "SignedStep",
+    "TimeWindow",
+    "VoucherChasingPolicy",
+    "VoucherKind",
+    "WindowState",
 ]

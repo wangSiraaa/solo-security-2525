@@ -83,14 +83,64 @@ Crucially:
 - An **unfamiliar step name** is held as `AWAITING_BASIS` until the officer
   registers it and its place in the sequence with `StepTable.register(name, rank)`.
 
+## Locker-passage evidence and after-sales closure (过柜证据 / 售后台)
+
+The original channel only answers whether a public process receipt has arrived.
+The locker extension (`diag.locker`, `diag.night`) answers the separate question
+raised by the after-sales workflow: can the service desk sign a voucher proving
+that a parcel **never legally passed a return locker**?
+
+The rule is intentionally strict:
+
+| Evidence fact                                                  | Permitted result                                                                 |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Complete sealed windows cover the eligible scope; no passage  | `NEVER_PASSED_SETTLEMENT`; a returnable case can close and release locker capacity |
+| Window sealed but a return receipt is still owed               | `REVIEW_PENDING`; the missing report is not evidence of absence                   |
+| A passage proposition exists but its precursor is missing     | `REVIEW_PENDING`, naming the missing receipt and retaining the reservation when promised |
+| A legal passage is proven                                      | `PRESERVE_HOLD`; it can never be recast as "never passed" or repromised to a new customer |
+| No-passage evidence is complete but the item is not returnable | `PRESERVE_HOLD` until custody/returnability is resolved                            |
+
+Key value types:
+
+- `LockerPassageFact` carries a `TimeWindow` integrity scope, a positive/negative
+  proposition, a proof state, and the reason/receipt for any pending proof.
+- `SealedWindow.allows_negative_conclusion` is true only for a
+  `SEALED_COMPLETE` window with no passage proposition. A sealed-but-incomplete
+  window remains an outstanding receipt.
+- `LockerEvidencePackage.negative_verdict()` returns a verdict only when the
+  **whole eligible scope** is covered by complete sealed windows and no legal
+  passage exists.
+- `AfterSalesDesk` combines that evidence with the separate service facts:
+  customer promise, site custody, returnability, and current hold state.
+- `LockerAccessControl` keeps receipt restoration separate from physical locker
+  authority. Restoring a receipt does not move door permission; an explicit
+  `transfer(...)` to an active shift does.
+- `ShiftSignOff` records the normal-shift process checklist. Closing the shift
+  seals a complete window only when every registered step has its receipt;
+  otherwise the sealed window remains incomplete and names the missing step.
+- `NightRetransmission` models the single agreed supplementary upload.
+  `ScopedNightPolicy` uses locally complete evidence (A can close while B stays
+  in review); `VoucherChasingPolicy` holds remote/station-specific material
+  until the corresponding voucher recheck can be made.
+
+A frozen regression for the late weighing receipt lives in
+`baseline_checks/late_weighing.py`. The pre-change implementation is also
+retained on branch `baseline/frozen-late-weighing`.
+
 ## Tests
 
-The suite covers every scenario in the brief (four-part write, interleaved
-components with byte-adjacent halves, marker straddling two legacy writes,
-non-interference of marker vs. failure step, out-of-order `依据尚缺` then
-resolution, ordinary "done", operator registration of a stranger step, and a
-restored batch with one precursor withheld while another shipment still
-delivers).
+The original suite covers every channel scenario in the first brief (four-part
+write, interleaved components with byte-adjacent halves, marker straddling two
+legacy writes, non-interference of marker vs. failure step, out-of-order
+`依据尚缺` then resolution, ordinary "done", operator registration of a stranger
+step, and a restored batch with one precursor withheld while another shipment
+still delivers).
+
+The locker suite adds the closure workflow: complete negative scope, missing
+reports, sealed-but-incomplete windows, scope gaps, pending positive passage
+facts, proven legal passages, custody/returnability decisions, closed-shift
+access, receipt restoration versus explicit locker-authority transfer, and the
+two policies for the single night supplementary upload.
 
 pytest is not installed in this environment (no network), so the suite ships
 with a dependency-free runner that mirrors pytest's behavior for the one
@@ -107,6 +157,13 @@ An executable walkthrough of the narrative:
 python3 demo.py
 ```
 
+The frozen-basis checks have no install step; run them with the repository root
+on `PYTHONPATH`:
+
+```sh
+PYTHONPATH=. python3 baseline_checks/late_weighing.py
+```
+
 ## Layout
 
 ```
@@ -116,7 +173,10 @@ diag/assembly.py      demux by stream id + reassemble by offset; prove-public ga
 diag/relay.py         Route A (TrustedRelay) + Route B (TypedEmitter/LegacyAdapter)
 diag/console.py       outsourced console: step table, merging, report state machine
 diag/interleave.py    deterministic concurrency simulation for tests/drills
-tests/test_channel.py the scenario suite
+diag/locker.py        sealed-window evidence, negative verdicts, after-sales decisions
+diag/night.py         shift authority and the one-shot supplementary upload policies
+tests/test_channel.py the original channel scenario suite
+tests/test_locker.py  locker evidence, custody, transfer, and night-upload suite
 demo.py               executable narrative
 run_tests.py          offline test runner
 ```

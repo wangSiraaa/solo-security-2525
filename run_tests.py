@@ -38,23 +38,27 @@ if "pytest" not in sys.modules:
 
 def main() -> int:
     sys.path.insert(0, str(ROOT / "tests"))
-    import test_channel  # noqa: F401  (discovered by import)
+    import test_channel  # noqa: F401  (kept for explicit offline import)
+    import test_locker  # noqa: F401
+
+    test_modules = [test_channel, test_locker]
 
     ran = failed = 0
-    for name in sorted(vars(test_channel)):
-        if not name.startswith("test_"):
-            continue
-        fn = getattr(test_channel, name)
-        if not callable(fn):
-            continue
-        ran += 1
-        try:
-            fn()
-            print(f"PASS {name}")
-        except Exception:
-            failed += 1
-            print(f"FAIL {name}")
-            traceback.print_exc()
+    for module in test_modules:
+        for name in sorted(vars(module)):
+            if not name.startswith("test_"):
+                continue
+            fn = getattr(module, name)
+            if not callable(fn):
+                continue
+            ran += 1
+            try:
+                fn()
+                print(f"PASS {module.__name__}.{name}")
+            except Exception:
+                failed += 1
+                print(f"FAIL {module.__name__}.{name}")
+                traceback.print_exc()
     passed = ran - failed
     print(f"\n{passed}/{ran} passed")
     return 1 if failed else 0
